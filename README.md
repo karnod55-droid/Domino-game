@@ -13,3 +13,7 @@ Actions → Build APK → oxirgi ishga tushirish → Artifacts → `Domino-gams-
 - Ikki marta bosish — tanlash
 - Yuqoriga — stol holati
 - Pastga — qo'lingizdagi toshlar
+
+## Dasturchi / Разработчик
+
+Karnod

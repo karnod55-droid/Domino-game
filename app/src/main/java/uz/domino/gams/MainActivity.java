@@ -5,7 +5,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
+import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.SoundPool;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -31,6 +33,8 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
 
     private SharedPreferences prefs;
     private Speaker speaker;
+    private SoundPool sounds;
+    private int tileSound;
     private ReaderLayout root;
     private LinearLayout list;
     private Engine game;
@@ -50,6 +54,11 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         speaker = new Speaker(this);
         configureSpeaker();
+        sounds = new SoundPool.Builder().setMaxStreams(4).setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()).build();
+        tileSound = sounds.load(this, R.raw.tile, 1);
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -81,12 +90,15 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     @Override
     protected void onPause() {
         speaker.stop();
+        root.removeCallbacks(clack);
+        sounds.autoPause();
         super.onPause();
     }
 
     @Override
     protected void onDestroy() {
         speaker.shutdown();
+        sounds.release();
         super.onDestroy();
     }
 
@@ -195,6 +207,8 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         item(t("Sozlamalar", "Настройки", "Settings"), () -> show(SETTINGS, t("Sozlamalar.", "Настройки.", "Settings."), true));
         item(t("Yordam", "Помощь", "Help"), () -> show(HELP, t("Yordam.", "Помощь.", "Help."), true));
         item(t("Chiqish", "Выход", "Exit"), this::finish);
+        String developer = t("Dasturchi: Karnod", "Разработчик: Karnod", "Developer: Karnod");
+        item(developer, () -> announce(developer));
     }
 
     private void buildGame() {
@@ -289,6 +303,13 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
             prefs.edit().putInt("target", (prefs.getInt("target", 1) + 1) % TARGETS.length).apply();
             show(SETTINGS, String.valueOf(target()), false);
         });
+        boolean sound = prefs.getBoolean("sound", true);
+        item(t("Tosh ovozi: ", "Звук костей: ", "Tile sound: ") + onOff(sound), () -> {
+            boolean value = !prefs.getBoolean("sound", true);
+            prefs.edit().putBoolean("sound", value).apply();
+            if (value) tileSound(0);
+            show(SETTINGS, t("Tosh ovozi: ", "Звук костей: ", "Tile sound: ") + onOff(value), false);
+        });
         item(t("Telefonning nutq sozlamalari", "Настройки речи телефона", "Phone speech settings"), () -> {
             try {
                 startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
@@ -324,6 +345,15 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         item(t("Orqaga", "Назад", "Back"), () -> show(MENU, t("Menyu.", "Меню.", "Menu."), true));
     }
 
+    // ---------- sounds ----------
+
+    private final Runnable clack = () -> sounds.play(tileSound, 1f, 1f, 1, 0, 1f);
+
+    /** One knock for a tile, after the given delay. */
+    private void tileSound(long delay) {
+        if (prefs.getBoolean("sound", true)) root.postDelayed(clack, delay);
+    }
+
     // ---------- game ----------
 
     private void start(boolean drawMode) {
@@ -348,6 +378,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     private void place(int index, int side) {
         String name = tileName(game.hands.get(0).get(index));
         if (!game.play(index, side)) return;
+        tileSound(0);
         show(GAME, computerTurns(new StringBuilder(t("Siz qo'ydingiz: ", "Вы положили ", "You played ") + name + ". ")), true);
     }
 
@@ -367,6 +398,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     /** Lets the computer move until it is the human's turn, and describes what happened. */
     private String computerTurns(StringBuilder text) {
         int drawn = 0;
+        int placed = 0;
         while (!game.over && game.turn == 1) {
             int[] move = game.choose();
             if (move != null) {
@@ -374,6 +406,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
                 if (drawn > 0) text.append(drawnText(drawn));
                 drawn = 0;
                 game.play(move[0], move[1]);
+                tileSound(400L * ++placed);
                 text.append(t("Raqib qo'ydi: ", "Соперник положил ", "Opponent played ")).append(tileName(tile)).append(". ");
             } else if (game.canDraw(1)) {
                 game.draw();
