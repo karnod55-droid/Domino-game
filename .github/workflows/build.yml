@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,3 +32,14 @@ jobs:
           name: Domino-gams-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish APK to the apk branch
+        run: |
+          mkdir /tmp/apk
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/apk/Domino-game.apk
+          cd /tmp/apk
+          git init -q -b apk
+          git add Domino-game.apk
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "APK from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk
+        env:
+          GH_TOKEN: ${{ github.token }}
