@@ -3,7 +3,7 @@ package uz.domino.gams;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
 import android.media.AudioManager;
 import android.os.Bundle;
@@ -40,6 +40,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     private String message = "";
     private final List<CharSequence> labels = new ArrayList<>();
     private final List<Runnable> actions = new ArrayList<>();
+    private final List<CardButton.Picture> pictures = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle state) {
@@ -56,7 +57,8 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         root = new ReaderLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.rgb(24, 110, 66), Color.rgb(5, 40, 25)}));
         root.setFitsSystemWindows(true);
         root.addView(scroll);
         root.list = list;
@@ -138,6 +140,14 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     private void item(CharSequence label, Runnable action) {
         labels.add(label);
         actions.add(action);
+        pictures.add(null);
+    }
+
+    /** Gives the item added last a picture. */
+    private CardButton.Picture picture() {
+        CardButton.Picture p = new CardButton.Picture();
+        pictures.set(pictures.size() - 1, p);
+        return p;
     }
 
     private void show(int next, String say, boolean newScreen) {
@@ -145,6 +155,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         message = say;
         labels.clear();
         actions.clear();
+        pictures.clear();
         if (screen == MENU) buildMenu();
         else if (screen == GAME) buildGame();
         else if (screen == SIDE) buildSide();
@@ -158,21 +169,13 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     private void render(boolean newScreen) {
         while (list.getChildCount() > labels.size()) list.removeViewAt(list.getChildCount() - 1);
         for (int i = 0; i < labels.size(); i++) {
-            Button b = (Button) list.getChildAt(i);
+            CardButton b = (CardButton) list.getChildAt(i);
             if (b == null) {
-                b = new Button(this);
-                b.setAllCaps(false);
-                b.setTextSize(22);
-                b.setMinHeight((int) (72 * getResources().getDisplayMetrics().density));
-                b.setTextColor(new ColorStateList(
-                        new int[][]{{android.R.attr.state_selected}, {}},
-                        new int[]{Color.BLACK, Color.WHITE}));
-                b.setBackgroundTintList(new ColorStateList(
-                        new int[][]{{android.R.attr.state_selected}, {}},
-                        new int[]{Color.YELLOW, Color.rgb(45, 45, 45)}));
+                b = new CardButton(this);
                 list.addView(b, new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
+            b.setPicture(pictures.get(i));
             b.setText(labels.get(i));
             final Runnable action = actions.get(i);
             b.setOnClickListener(v -> action.run());
@@ -185,6 +188,9 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         if (game != null) item(t("O'yinni davom ettirish", "Продолжить игру", "Continue game"),
                 () -> show(GAME, tableText(), true));
         item(t("Yangi o'yin, bozorli", "Новая игра с базаром", "New game, draw"), () -> start(true));
+        CardButton.Picture logo = picture();
+        logo.tile = new Engine.Tile(6, 6);
+        logo.playable = true;
         item(t("Yangi o'yin, bozorsiz", "Новая игра без базара", "New game, block"), () -> start(false));
         item(t("Sozlamalar", "Настройки", "Settings"), () -> show(SETTINGS, t("Sozlamalar.", "Настройки.", "Settings."), true));
         item(t("Yordam", "Помощь", "Help"), () -> show(HELP, t("Yordam.", "Помощь.", "Help."), true));
@@ -194,7 +200,9 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     private void buildGame() {
         item(message, () -> announce(message));
         item(tableText(), () -> announce(chainText()));
+        picture().chain = new ArrayList<>(game.chain);
         item(infoText(), () -> announce(infoText()));
+        picture().backs = game.hands.get(1).size();
         if (game.over) {
             boolean matchOver = matchWinner() >= 0;
             item(matchOver ? t("Yangi o'yin", "Новая игра", "New game")
@@ -214,6 +222,9 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
                 String label = tileName(tile);
                 if (game.playable(tile)) label += t(", mos", ", подходит", ", playable");
                 item(label, () -> choose(index));
+                CardButton.Picture p = picture();
+                p.tile = tile;
+                p.playable = game.playable(tile);
             }
             if (game.canDraw(0)) item(t("Bozordan olish", "Взять из базара", "Draw a tile"), this::draw);
             else if (!game.canPlay(0)) item(t("O'tkazib yuborish", "Пропустить ход", "Pass"), this::pass);
