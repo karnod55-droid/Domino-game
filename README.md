@@ -16,4 +16,4 @@ Actions → Build APK → oxirgi ishga tushirish → Artifacts → `Domino-gams-
 
 ## Dasturchi / Разработчик
 
-Karnod
+Карнод

@@ -50,7 +50,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("settings", MODE_PRIVATE);
-        lang = Math.max(UZ, Math.min(EN, prefs.getInt("lang", UZ)));
+        lang = Math.max(UZ, Math.min(EN, prefs.getInt("lang", RU)));
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         speaker = new Speaker(this);
         configureSpeaker();
@@ -207,7 +207,7 @@ public class MainActivity extends Activity implements ReaderLayout.Listener {
         item(t("Sozlamalar", "Настройки", "Settings"), () -> show(SETTINGS, t("Sozlamalar.", "Настройки.", "Settings."), true));
         item(t("Yordam", "Помощь", "Help"), () -> show(HELP, t("Yordam.", "Помощь.", "Help."), true));
         item(t("Chiqish", "Выход", "Exit"), this::finish);
-        String developer = t("Dasturchi: Karnod", "Разработчик: Karnod", "Developer: Karnod");
+        String developer = t("Dasturchi: Карнод", "Разработчик: Карнод", "Developer: Карнод");
         item(developer, () -> announce(developer));
     }
 
